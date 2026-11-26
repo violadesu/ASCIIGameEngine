@@ -1,0 +1,102 @@
+plugins {
+    id 'application'
+}
+
+group = 'dev.viola'
+version = '0.1.0'
+
+repositories {
+    maven { url = 'https://maven.aliyun.com/repository/public' }
+    mavenCentral()
+}
+
+ext {
+    gdxVersion = '1.14.2'
+    // libGDX 1.14.2 ships LWJGL 3.3.3, whose JNI bindings crash on JDK 25
+    // ("Unsupported JNI version" → ACCESS_VIOLATION in glfw.dll). 3.3.6 is
+    // API-compatible and knows the newer JNI signatures.
+    lwjglVersion = '3.3.6'
+}
+
+configurations.all {
+    resolutionStrategy {
+        eachDependency { details ->
+            if (details.requested.group == 'org.lwjgl') {
+                details.useVersion lwjglVersion
+            }
+        }
+    }
+}
+
+dependencies {
+    implementation "com.badlogicgames.gdx:gdx:$gdxVersion"
+    implementation "com.badlogicgames.gdx:gdx-backend-lwjgl3:$gdxVersion"
+    runtimeOnly "com.badlogicgames.gdx:gdx-platform:$gdxVersion:natives-desktop"
+
+    implementation "org.apache.logging.log4j:log4j-api:2.24.3"
+    runtimeOnly "org.apache.logging.log4j:log4j-core:2.24.3"
+
+    testImplementation platform("org.junit:junit-bom:6.1.3")
+    testImplementation "org.junit.jupiter:junit-jupiter"
+    testRuntimeOnly "org.junit.platform:junit-platform-launcher"
+}
+
+tasks.named('test') {
+    useJUnitPlatform()
+    testLogging {
+        events "passed", "failed", "skipped"
+    }
+}
+
+java {
+    toolchain {
+        languageVersion = JavaLanguageVersion.of(25)
+    }
+}
+
+// Source files contain CJK strings; force UTF-8 regardless of platform default.
+tasks.withType(JavaCompile).configureEach {
+    options.encoding = 'UTF-8'
+}
+
+tasks.withType(Javadoc).configureEach {
+    options.encoding = 'UTF-8'
+    options.addStringOption('Xdoclint:none', '-quiet')
+}
+
+application {
+    mainClass = 'dev.viola.Main'
+    applicationDefaultJvmArgs = [
+        '--enable-native-access=ALL-UNNAMED',
+        '-Dfile.encoding=UTF-8'
+    ]
+}
+
+// Interactive terminal input must reach the application JVM.
+tasks.named('run') {
+    standardInput = System.in
+}
+
+// Convenience launcher for the real-time demo (fixed timestep + held keys).
+// Visible in IDEA's Gradle tool window under application/runRt.
+tasks.register('runRt', JavaExec) {
+    group = 'application'
+    description = 'Run the real-time demo (--rt)'
+    classpath = sourceSets.main.runtimeClasspath
+    mainClass = 'dev.viola.Main'
+    args '--rt'
+    jvmArgs '--enable-native-access=ALL-UNNAMED', '-Dfile.encoding=UTF-8'
+}
+
+jar {
+    manifest {
+        attributes('Main-Class': 'dev.viola.Main')
+    }
+}
+
+// The wrapper task probes the distribution URL through Gradle's own HTTP stack,
+// which ignores system proxies and fails on some networks. The SHA-256 sum in
+// gradle-wrapper.properties still guarantees a verified download.
+tasks.named('wrapper') {
+    validateDistributionUrl = false
+}
