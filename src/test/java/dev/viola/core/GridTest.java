@@ -67,4 +67,15 @@ class GridTest {
         assertEquals(' ', grid.get(5, 0).codepoint());
         assertEquals(' ', grid.get(0, 5).codepoint());
     }
+
+    @Test
+    void clearToAlsoDropsFloatGlyphs() {
+        Grid grid = new Grid(5, 5);
+        grid.addFloatGlyph(1.5, 2.5, new Cell('@', Color.WHITE, Color.BLACK));
+
+        grid.clearTo(Cell.EMPTY);
+
+        assertTrue(grid.floatGlyphs().isEmpty(),
+                "UI layer is cleared every frame; glyphs must not accumulate");
+    }
 }

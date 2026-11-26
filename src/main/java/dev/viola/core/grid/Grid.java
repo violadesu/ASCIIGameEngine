@@ -60,9 +60,14 @@ public final class Grid {
         return floatGlyphs;
     }
 
-    /** Fill every cell with one value, e.g. {@link Cell#EMPTY} for a transparent layer. */
+    /**
+     * Fill every cell with one value, e.g. {@link Cell#EMPTY} for a transparent
+     * layer. Also clears the float-glyph layer: this is called every frame on
+     * the UI grid, so stale glyphs must not accumulate across frames.
+     */
     public void clearTo(Cell cell) {
         Arrays.fill(cells, cell);
+        floatGlyphs.clear();
     }
 
 
