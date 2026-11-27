@@ -294,7 +294,7 @@ libGDX 后端需要可用的 OpenGL。
 <tr><td><code>terminal</code></td><td><code>event</code>（InputParser 产出 KeyEvent）</td></tr>
 <tr><td><code>render</code></td><td><code>core</code>、<code>terminal</code>（AnsiGridRenderer 写 Terminal）</td></tr>
 <tr><td><code>ui</code></td><td><code>core</code>、<code>event</code>、<code>scene</code>（Prompt / DialogueBox 继承 Scene）；Hud 不依赖 scene</td></tr>
-<tr><td><code>backend.gdx</code></td><td><code>core</code>、<code>game</code>、<code>scene</code>——不依赖 ui / render / terminal</td></tr>
+<tr><td><code>backend.gdx</code></td><td><code>core</code>、<code>event</code>、<code>game</code>、<code>input</code>、<code>scene</code>——不依赖 ui / render / terminal</td></tr>
 <tr><td><code>backend.terminal</code></td><td><code>core</code>、<code>event</code>、<code>game</code>、<code>render</code>、<code>scene</code>、<code>terminal</code></td></tr>
 <tr><td><code>ecs</code></td><td>独立</td></tr>
 </table>
@@ -355,14 +355,15 @@ while (game.isRunning()) {
         game.keyDown(event);
     }
     game.tick(frame);
-    renderer.present(game.grid(), game.uiGrid());
+    backend.present(game.grid(), game.uiGrid());
 
     sleepOrVsync();
 }</code></pre>
 
 <p class="hint">
-这是完整驱动循环：输入、逻辑、两层网格呈现、节流。§17.3 的内存后端示例只演示呈现，
-省略了输入与节流。
+这里的 <code>backend</code> 是后端自己的呈现对象（两个参数），不是 <code>GridRenderer</code> 接口——
+那个接口只有一个 <code>present(Grid)</code>，见 §17.3。§17.3 的内存后端只演示呈现，
+省略了输入与正式 vsync 节流。
 </p>
 
 <h3>4.3 GameContext</h3>
@@ -448,9 +449,15 @@ public void onExit() {
 </table>
 
 <p class="hint">
-所以“暂停”只停了场景的 update。要真正冻结实体计时，需要在 <code>pause()</code> 里关闭订阅、
+所以“暂停”只停了场景的 update。要真正冻结实体计时，可以在 <code>pause()</code> 里关闭订阅、
 <code>resume()</code> 里重新订阅；<code>onEnter</code> / <code>onExit</code> 只覆盖入栈与出栈，
 被模态压住时不会触发。
+</p>
+
+<p class="hint">
+这个做法只适合 <code>WHEN_ON_TOP</code> 场景。<code>ALWAYS</code> 背景世界被压住时仍在 update，
+但它同样会收到 <code>pause()</code>——不要在 <code>pause()</code> 里关它的订阅，否则会出现
+“场景还在更新、实体却停表”的不一致。
 </p>
 
 <h3>5.2 生命周期时序</h3>
@@ -857,7 +864,8 @@ public void renderUi(Grid ui, double dt) {
 <ul>
 <li>同一格后写的覆盖先写的；场景按栈底到栈顶依次绘制，所以上层场景覆盖下层。</li>
 <li>浮动字形永远画在格子之后，用于角色、粒子这类需要亚格定位的东西。</li>
-<li>绘制浮动字形前，如果它遮住的地板不该露出来，先 <code>put</code> 空白格清掉被覆盖的格子。</li>
+<li>绘制浮动字形前，如果它遮住的地板不该露出来，先用 <code>Cell.blank(bg, bg)</code> 盖住被覆盖的格子——
+这是带色空格，会遮住下层；<code>Cell.EMPTY</code> 是透明的，会露出下面的内容，两者不要混用。</li>
 <li><code>Cell.EMPTY</code> 是透明格，后端完全跳过；UI 层默认就是它。</li>
 </ul>
 
@@ -957,7 +965,8 @@ int sy = (int) Math.round(worldY - camera.viewYf());</code></pre>
 <li><code>render</code> 里用 <code>prev + (当前 - prev) * renderAlpha</code> 得到渲染用镜头位置。</li>
 </ol>
 
-<pre><code>private double cameraPrevX;
+<pre><code>private boolean smooth;
+private double cameraPrevX;
 private double cameraPrevY;
 
 @Override
@@ -1473,7 +1482,12 @@ MemoryBackend backend = new MemoryBackend();
 while (game.isRunning()) {
     game.tick(1.0 / 60.0);
     backend.present(game.grid(), game.uiGrid());
-    Thread.sleep(16);      // 仅演示呈现；实际后端要轮询输入并按 vsync 节流
+    try {
+        Thread.sleep(16);  // 仅演示呈现；实际后端要轮询输入并按 vsync 节流
+    } catch (InterruptedException e) {
+        Thread.currentThread().interrupt();
+        break;
+    }
 }</code></pre>
 
 <p>
