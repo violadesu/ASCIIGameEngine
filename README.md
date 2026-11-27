@@ -71,7 +71,7 @@ map-editor/                 独立 Swing 地图编辑器（纯 JDK，不依赖�
 
 ```bat
 run.bat                    :: 回合制主 Demo
-run.bat --rogue            :: Rogue（实时：60 tick/s，WASD/方向键按住移动，F4 平滑）
+run.bat --rogue            :: 实时 Rogue（60 tick/s，WASD/方向键，F4 平滑，F5 保存，F9 读取）
 run.bat --rt               :: 实时 Demo（固定步长 + 按住连续移动）
 run.bat --terminal         :: 字符终端
 run.bat --screenshot       :: 渲染数帧后保存 screenshot.png 并退出

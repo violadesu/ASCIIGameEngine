@@ -249,7 +249,7 @@ libGDX 后端需要可用的 OpenGL。
 ├─ build.gradle              // Java 25、libGDX、log4j2、JUnit
 ├─ src/main/java/dev/viola/  // 引擎与 Demo
 ├─ src/main/resources/       // game.properties、log4j2.xml、CP437 字体图集
-├─ src/test/java/dev/viola/  // 128 个 JUnit 测试
+├─ src/test/java/dev/viola/  // 130 个 JUnit 测试
 ├─ map-editor/               // 独立 Swing 地图编辑器
 ├─ docs/API.md               // 引擎 API 说明
 ├─ tools/                    // CP437 图集生成器与 Unscii 源数据
@@ -1549,9 +1549,9 @@ map-editor\run.bat</code></pre>
 
 <table>
 <tr><th style="width:30em">命令</th><th>作用</th></tr>
-<tr><td><code>gradlew.bat build</code></td><td>编译并运行 128 个测试</td></tr>
+<tr><td><code>gradlew.bat build</code></td><td>编译并运行 130 个测试</td></tr>
 <tr><td><code>run.bat</code></td><td>回合制主 Demo</td></tr>
-<tr><td><code>run.bat --rogue</code></td><td>实时 Rogue：60 tick/s，WASD/方向键按住移动，F4 切换平滑</td></tr>
+<tr><td><code>run.bat --rogue</code></td><td>实时 Rogue：60 tick/s，WASD/方向键按住移动，F4 切换平滑，F5 保存，F9 读取</td></tr>
 <tr><td><code>run.bat --rt</code></td><td>实时移动 Demo</td></tr>
 <tr><td><code>run.bat --terminal</code></td><td>字符终端后端</td></tr>
 <tr><td><code>run.bat --screenshot</code></td><td>渲染若干帧后保存 screenshot.png 并退出</td></tr>
@@ -1574,7 +1574,7 @@ map-editor\run.bat</code></pre>
 <h3>19.4 测试</h3>
 
 <p>
-128 个 JUnit 测试覆盖：网格与摄像机、事件总线、三种 Ticker、TickEvent、
+130 个 JUnit 测试覆盖：网格与摄像机、事件总线、三种 Ticker、TickEvent、
 地图解析、FOV、控件与布局、焦点、碰撞、场景策略、输入解析。
 </p>
 
@@ -1588,64 +1588,39 @@ gradlew.bat test --tests "dev.viola.engine.world.FovTest"</code></pre>
 
 <p>
 <code>Saveable</code> 只约定两个方法，格式由游戏决定。引擎缺省不提供二进制格式、
-版本迁移与校验和，这些需要游戏自己处理。
+版本迁移与校验和，这些需要游戏自己处理。Rogue Demo 已经实现了一版：
+以 <code>DataOutput</code> / <code>DataInput</code> 写入种子、楼层、玩家、怪物、
+物品与探索位图；F5 保存、F9 读取，文件是工作目录下的 <code>rogue-save.dat</code>。
 </p>
 
-<pre><code>public final class GameState implements Saveable {
+<pre><code>@Override
+public void save(DataOutput out) throws IOException {
+    out.writeInt(SAVE_VERSION);
+    out.writeLong(seed);          // 地图可以由 seed + floor 重建
+    out.writeInt(floor);
+    out.writeInt(player.hp());
+    out.writeInt(player.x());
+    out.writeInt(player.y());
+    // 探索位图：每 32 格压成一个 int
+    // 之后是怪物与物品列表
+}
 
-    private final Player player;
-    private final TileMap map;
-    private final List&lt;Monster&gt; monsters;
-
-    public GameState(Player player, TileMap map, List&lt;Monster&gt; monsters) {
-        this.player = player;
-        this.map = map;
-        this.monsters = monsters;
+@Override
+public void load(DataInput in) throws IOException {
+    int version = in.readInt();
+    if (version != SAVE_VERSION) {
+        throw new IOException("unsupported save version " + version);
     }
-
-    @Override
-    public void save(DataOutput out) throws IOException {
-        out.writeInt(player.hp());
-        out.writeInt(player.x());
-        out.writeInt(player.y());
-        out.writeInt(map.width());
-        out.writeInt(map.height());
-        for (int y = 0; y &lt; map.height(); y++) {
-            for (int x = 0; x &lt; map.width(); x++) {
-                out.writeChar(map.at(x, y).glyph());
-            }
-        }
-        out.writeInt(monsters.size());
-        for (Monster m : monsters) {
-            out.writeChar(m.glyph());
-            out.writeInt(m.x());
-            out.writeInt(m.y());
-            out.writeInt(m.hp());
-        }
-    }
-
-    @Override
-    public void load(DataInput in) throws IOException {
-        player.setHp(in.readInt());
-        player.setPosition(in.readInt(), in.readInt());
-        int w = in.readInt();
-        int h = in.readInt();
-        for (int y = 0; y &lt; h; y++) {
-            for (int x = 0; x &lt; w; x++) {
-                map.set(x, y, resolve(in.readChar()));
-            }
-        }
-        int count = in.readInt();
-        monsters.clear();
-        for (int i = 0; i &lt; count; i++) {
-            char glyph = in.readChar();
-            int x = in.readInt();
-            int y = in.readInt();
-            int hp = in.readInt();
-            monsters.add(new Monster(glyph, "monster", hp, x, y));
-        }
-    }
+    seed = in.readLong();
+    floor = in.readInt();
+    newLevel();                   // 用种子重建地图
+    // 再覆盖玩家、探索位图、怪物与物品
 }</code></pre>
+
+<p class="hint">
+地图不直接序列化——它由种子与楼层确定性重建，存档只存变化的状态。
+文件更小，也顺带验证了生成器的确定性。
+</p>
 
 <hr>
 

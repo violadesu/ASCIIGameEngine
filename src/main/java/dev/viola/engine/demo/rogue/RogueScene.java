@@ -11,12 +11,22 @@ import dev.viola.engine.demo.rogue.entity.Player;
 import dev.viola.engine.event.EventBus;
 import dev.viola.engine.event.KeyEvent;
 import dev.viola.engine.event.KeyType;
+import dev.viola.engine.game.Saveable;
 import dev.viola.engine.input.InputState;
 import dev.viola.engine.scene.Scene;
 import dev.viola.engine.world.Fov;
 import dev.viola.engine.world.tile.TileMap;
 import dev.viola.engine.world.tile.TileType;
 
+import java.io.BufferedInputStream;
+import java.io.BufferedOutputStream;
+import java.io.DataInput;
+import java.io.DataInputStream;
+import java.io.DataOutput;
+import java.io.DataOutputStream;
+import java.io.IOException;
+import java.nio.file.Files;
+import java.nio.file.Path;
 import java.util.ArrayDeque;
 import java.util.ArrayList;
 import java.util.Deque;
@@ -40,7 +50,7 @@ import java.util.Random;
  * sight (dim grey memory), and unknown (black). The player is drawn through the
  * float-glyph layer so smoothing can slide it between cells.
  */
-public final class RogueScene extends Scene {
+public final class RogueScene extends Scene implements Saveable {
 
     private static final int MAP_W = 64;
     private static final int MAP_H = 40;
@@ -57,6 +67,10 @@ public final class RogueScene extends Scene {
 
     /** Seconds between monster actions. */
     private static final double MONSTER_INTERVAL = 0.5;
+
+    /** Save file lives next to the working directory. */
+    private static final Path SAVE_FILE = Path.of("rogue-save.dat");
+    private static final int SAVE_VERSION = 1;
 
     private static final Color MEMORY_WALL = new Color(45, 45, 55);
     private static final Color MEMORY_ITEM = new Color(90, 80, 40);
@@ -229,6 +243,123 @@ public final class RogueScene extends Scene {
             sub.close();
         }
         monsters.remove(monster);
+    }
+
+    // ---- save / load ----
+
+    @Override
+    public void save(DataOutput out) throws IOException {
+        out.writeInt(SAVE_VERSION);
+        out.writeLong(seed);
+        out.writeInt(floor);
+        out.writeInt(player.hp());
+        out.writeInt(player.x());
+        out.writeInt(player.y());
+
+        int words = (explored.length + 31) / 32;
+        out.writeInt(words);
+        for (int w = 0; w < words; w++) {
+            int bits = 0;
+            for (int bit = 0; bit < 32; bit++) {
+                int index = w * 32 + bit;
+                if (index < explored.length && explored[index]) {
+                    bits |= 1 << bit;
+                }
+            }
+            out.writeInt(bits);
+        }
+
+        out.writeInt(monsters.size());
+        for (Monster monster : monsters) {
+            out.writeChar(monster.glyph());
+            out.writeUTF(monster.name());
+            out.writeInt(monster.hp());
+            out.writeInt(monster.x());
+            out.writeInt(monster.y());
+        }
+
+        out.writeInt(items.size());
+        for (Item item : items) {
+            out.writeByte(item.kind().ordinal());
+            out.writeInt(item.x());
+            out.writeInt(item.y());
+        }
+    }
+
+    @Override
+    public void load(DataInput in) throws IOException {
+        int version = in.readInt();
+        if (version != SAVE_VERSION) {
+            throw new IOException("unsupported save version " + version);
+        }
+        seed = in.readLong();
+        floor = in.readInt();
+        newLevel();
+
+        player.setHp(in.readInt());
+        player.setPosition(in.readInt(), in.readInt());
+
+        int words = in.readInt();
+        for (int w = 0; w < words; w++) {
+            int bits = in.readInt();
+            for (int bit = 0; bit < 32; bit++) {
+                int index = w * 32 + bit;
+                if (index < explored.length) {
+                    explored[index] = (bits & (1 << bit)) != 0;
+                }
+            }
+        }
+
+        monsters.clear();
+        int monsterCount = in.readInt();
+        for (int i = 0; i < monsterCount; i++) {
+            char glyph = in.readChar();
+            String name = in.readUTF();
+            int hp = in.readInt();
+            int x = in.readInt();
+            int y = in.readInt();
+            monsters.add(new Monster(glyph, name, hp, x, y, MONSTER_INTERVAL));
+        }
+
+        items.clear();
+        int itemCount = in.readInt();
+        for (int i = 0; i < itemCount; i++) {
+            Item.Kind kind = Item.Kind.values()[in.readByte()];
+            int x = in.readInt();
+            int y = in.readInt();
+            items.add(new Item(kind, x, y));
+        }
+
+        prevPlayerX = player.x();
+        prevPlayerY = player.y();
+        moveT = 1.0;
+        moveCooldown = 0;
+        subscribeTicks();
+        updateFov();
+        log.addFirst("Loaded floor " + floor);
+    }
+
+    public void saveToFile() {
+        try (DataOutputStream out = new DataOutputStream(
+                new BufferedOutputStream(Files.newOutputStream(SAVE_FILE)))) {
+            save(out);
+            log.addFirst("Saved floor " + floor);
+        } catch (IOException e) {
+            log.addFirst("Save failed: " + e.getMessage());
+        }
+    }
+
+    public void loadFromFile() {
+        if (!Files.exists(SAVE_FILE)) {
+            log.addFirst("No save file");
+            return;
+        }
+        try (DataInputStream in = new DataInputStream(
+                new BufferedInputStream(Files.newInputStream(SAVE_FILE)))) {
+            load(in);
+        } catch (IOException e) {
+            log.addFirst("Load failed: " + e.getMessage());
+        }
     }
 
     private boolean isVisibleCell(int x, int y) {
@@ -442,9 +573,31 @@ public final class RogueScene extends Scene {
                 }
                 return true;
             }
+            case F5 -> {
+                saveToFile();
+                return true;
+            }
+            case F9 -> {
+                loadFromFile();
+                return true;
+            }
             default -> {
                 return false;
             }
         }
+    }
+
+    // ---- package-private accessors for tests ----
+
+    Player player() {
+        return player;
+    }
+
+    List<Monster> monsters() {
+        return monsters;
+    }
+
+    int floor() {
+        return floor;
     }
 }

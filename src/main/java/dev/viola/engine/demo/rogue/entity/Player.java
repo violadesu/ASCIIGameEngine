@@ -34,6 +34,11 @@ public final class Player extends RogueEntity {
         hp = Math.max(0, hp - amount);
     }
 
+    /** Direct assignment for save/load; clamped to the valid range. */
+    public void setHp(int hp) {
+        this.hp = Math.max(0, Math.min(maxHp, hp));
+    }
+
     public void heal(int amount) {
         hp = Math.min(maxHp, hp + amount);
     }
