@@ -1,6 +1,6 @@
 # ASCIIEngine API 参考
 
-版本 0.1.0 · 包根 `dev.viola`
+版本 0.1.0 · 包根 `dev.viola.engine`
 
 ---
 
@@ -22,7 +22,7 @@ backend.gdx      : GdxGridRenderer + GdxInput                 ──► Game
 
 ---
 
-## 2. 核心类型（包 `dev.viola.core`、`dev.viola.core.grid`、`dev.viola.core.camera`）
+## 2. 核心类型（包 `dev.viola.engine.core`、`dev.viola.engine.core.grid`、`dev.viola.engine.core.camera`）
 
 几何与颜色值类型在 `core`，网格缓冲在 `core.grid`，摄像机与插值在 `core.camera`。
 
@@ -115,7 +115,7 @@ BLUE CYAN MAGENTA ORANGE`。
 
 ---
 
-## 3. 游戏核心（包 `dev.viola.game`，时间模型在 `dev.viola.game.ticker`）
+## 3. 游戏核心（包 `dev.viola.engine.game`，时间模型在 `dev.viola.engine.game.ticker`）
 
 ### Game
 
@@ -142,7 +142,7 @@ BLUE CYAN MAGENTA ORANGE`。
 UI 层与游戏网格分离后，后端可以让两者使用不同的缩放：放大游戏画面不影响 UI 的字符
 大小。UI 层默认全透明（`Cell.EMPTY`），只有绘制过的格子可见。
 
-### Ticker（包 `dev.viola.game.ticker`）
+### Ticker（包 `dev.viola.engine.game.ticker`）
 
 时间模型，决定 update 如何被帧时钟驱动。
 
@@ -156,7 +156,7 @@ UI 层与游戏网格分离后，后端可以让两者使用不同的缩放：�
 写入 `GameContext.renderAlpha()` / `tickStep()`，场景据此在两次 tick 之间插值渲染。
 渲染帧率由 vsync 决定（例如 280 Hz），与逻辑 tick 率完全分离。
 
-### InputState（包 `dev.viola.input`）
+### InputState（包 `dev.viola.engine.input`）
 
 电平触发输入，与 `KeyEvent`（边沿触发）互补。
 
@@ -167,7 +167,7 @@ UI 层与游戏网格分离后，后端可以让两者使用不同的缩放：�
 | `boolean ctrl()` / `shift()` / `alt()` | 修饰键状态 |
 | `InputState.NONE` | 后端无法报告状态时使用 |
 
-### Saveable（包 `dev.viola.game`）
+### Saveable（包 `dev.viola.engine.game`）
 
 | 方法 | 说明 |
 | --- | --- |
@@ -193,7 +193,7 @@ UI 层与游戏网格分离后，后端可以让两者使用不同的缩放：�
 
 ---
 
-## 4. 场景（包 `dev.viola.scene`）
+## 4. 场景（包 `dev.viola.engine.scene`）
 
 ### Scene
 
@@ -231,7 +231,7 @@ UI 层与游戏网格分离后，后端可以让两者使用不同的缩放：�
 
 ---
 
-## 5. 事件（包 `dev.viola.event`）
+## 5. 事件（包 `dev.viola.engine.event`）
 
 ### Event
 
@@ -279,9 +279,9 @@ HOME, END, PAGE_UP, PAGE_DOWN, F1 … F12`
 
 ---
 
-## 6. ECS（包 `dev.viola.ecs`，保留可选）
+## 6. ECS（包 `dev.viola.engine.ecs`，保留可选）
 
-演示场景已改用面向对象实体（`dev.viola.demo.Entity` 及其子类），但 ECS 完整保留，
+演示场景已改用面向对象实体（`dev.viola.engine.demo.Entity` 及其子类），但 ECS 完整保留，
 可作为数据驱动方案使用。
 
 ### Component
@@ -320,12 +320,12 @@ HOME, END, PAGE_UP, PAGE_DOWN, F1 … F12`
 | `void tick(World world, double dt)` | 依次执行 |
 | `void clear()` | 移除全部 |
 
-### Collidable（示例组件，包 `dev.viola.demo`）
+### Collidable（示例组件，包 `dev.viola.engine.demo`）
 
 空标记组件。带 `Collidable` 的实体阻挡移动，不带的可穿过。`MovementSystem`
 在目标格上查询 `Position + Collidable` 决定是否放行。
 
-### 面向对象实体（包 `dev.viola.world`，demo 继承）
+### 面向对象实体（包 `dev.viola.engine.world`，demo 继承）
 
 | 类 | 说明 |
 | --- | --- |
@@ -337,7 +337,7 @@ HOME, END, PAGE_UP, PAGE_DOWN, F1 … F12`
 
 ---
 
-## 7. UI（包 `dev.viola.ui`）
+## 7. UI（包 `dev.viola.engine.ui`）
 
 ### Box
 
@@ -350,7 +350,7 @@ HOME, END, PAGE_UP, PAGE_DOWN, F1 … F12`
 | `Box rect(Rect)` / `style(BoxStyle)` / `background(Color)` / `border(Color)` / `textColor(Color)` / `title(String)` / `titleColor(Color)` | 链式配置 |
 | `void draw(Grid grid)` | 填充背景（默认纯黑）、画边框、居中绘制标题 |
 
-### 控件系统（包 `dev.viola.ui`）
+### 控件系统（包 `dev.viola.engine.ui`）
 
 | 类 | 说明 |
 | --- | --- |
@@ -424,7 +424,7 @@ Undertale 风格的对话条：底部（或顶部）宽条，含说话者名字�
 
 ## 8. 渲染与后端
 
-### GridRenderer（包 `dev.viola.render`）
+### GridRenderer（包 `dev.viola.engine.render`）
 
 | 方法 | 说明 |
 | --- | --- |
@@ -432,14 +432,14 @@ Undertale 风格的对话条：底部（或顶部）宽条，含说话者名字�
 
 实现：`AnsiGridRenderer`（终端差分）、`GdxGridRenderer`（OpenGL）。
 
-### TerminalBackend（包 `dev.viola.backend.terminal`）
+### TerminalBackend（包 `dev.viola.engine.backend.terminal`）
 
 | 成员 | 说明 |
 | --- | --- |
 | `TerminalBackend(Terminal terminal, Game game)` | 构造 |
 | `void run(Scene initial)` | 进入备用屏幕、启动输入线程、以 60 Hz 驱动 `game`，退出时恢复终端 |
 
-### GdxLauncher / GdxBackend（包 `dev.viola.backend.gdx`）
+### GdxLauncher / GdxBackend（包 `dev.viola.engine.backend.gdx`）
 
 | 成员 | 说明 |
 | --- | --- |
@@ -450,7 +450,7 @@ Undertale 风格的对话条：底部（或顶部）宽条，含说话者名字�
 
 ---
 
-## 9. 终端层（包 `dev.viola.terminal`）
+## 9. 终端层（包 `dev.viola.engine.terminal`）
 
 ### Terminal
 
@@ -589,7 +589,7 @@ game.start(new HelloScene());
 
 ---
 
-## 11. 世界与地图（包 `dev.viola.world`、`dev.viola.world.tile`）
+## 11. 世界与地图（包 `dev.viola.engine.world`、`dev.viola.engine.world.tile`）
 
 `Entity` 与 `Fov` 在 `world`，地图类型与渲染器在 `world.tile`。
 

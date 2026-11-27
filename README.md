@@ -113,7 +113,7 @@ Gradle 9 不应用项目级 `systemProp.*`，所以绕过参数必须放在命�
 `run.bat` 已经带上。代理恢复后可以去掉这两个 `-D`，或删除那段全局配置。
 
 Gradle 9.9.2 wrapper 的发行版来自腾讯云镜像并用 SHA-256 锁定，依赖从阿里云
-Maven 镜像拉取。包名 `dev.viola`，入口 `dev.viola.Main`。
+Maven 镜像拉取。包名 `dev.viola.engine`，入口 `dev.viola.engine.Main`。
 
 **LWJGL 被强制升级到 3.3.6**：libGDX 1.14.2 默认带的 3.3.3 在 JDK 25 上会因 JNI
 版本不兼容在 `glfw.dll` 里崩溃（`EXCEPTION_ACCESS_VIOLATION`），3.3.6 API 兼容且
@@ -208,7 +208,7 @@ public final class Monster extends Entity {
 移动与碰撞在 `Player.tryMove(dx, dy, entities, bounds)` 里：先钳制到世界边界，
 再检查目标格是否有 `blocking()` 的实体。
 
-`dev.viola.ecs` 包（`World` / `Component` / `EcsSystem` / `SystemScheduler`）完整
+`dev.viola.engine.ecs` 包（`World` / `Component` / `EcsSystem` / `SystemScheduler`）完整
 保留，连同 `CollisionTest` 的 ECS 版本一起，作为数据驱动方案的可选实现：
 
 ```java

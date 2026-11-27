@@ -65,7 +65,7 @@ tasks.withType(Javadoc).configureEach {
 }
 
 application {
-    mainClass = 'dev.viola.Main'
+    mainClass = 'dev.viola.engine.Main'
     applicationDefaultJvmArgs = [
         '--enable-native-access=ALL-UNNAMED',
         '-Dfile.encoding=UTF-8'
@@ -83,14 +83,14 @@ tasks.register('runRt', JavaExec) {
     group = 'application'
     description = 'Run the real-time demo (--rt)'
     classpath = sourceSets.main.runtimeClasspath
-    mainClass = 'dev.viola.Main'
+    mainClass = 'dev.viola.engine.Main'
     args '--rt'
     jvmArgs '--enable-native-access=ALL-UNNAMED', '-Dfile.encoding=UTF-8'
 }
 
 jar {
     manifest {
-        attributes('Main-Class': 'dev.viola.Main')
+        attributes('Main-Class': 'dev.viola.engine.Main')
     }
 }
 

@@ -8,7 +8,7 @@
     <Loggers>
         <!-- DEBUG for development: events and scene transitions are logged.
              Raise to INFO to quiet the console. -->
-        <Logger name="dev.viola" level="DEBUG" additivity="false">
+        <Logger name="dev.viola.engine" level="DEBUG" additivity="false">
             <AppenderRef ref="Console"/>
         </Logger>
         <Root level="WARN">

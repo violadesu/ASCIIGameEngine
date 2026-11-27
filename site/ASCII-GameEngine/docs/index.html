@@ -174,10 +174,10 @@ td { word-wrap: break-word; }
 
 <pre><code>package mygame;
 
-import dev.viola.core.Color;
-import dev.viola.core.grid.Grid;
-import dev.viola.event.KeyEvent;
-import dev.viola.scene.Scene;
+import dev.viola.engine.core.Color;
+import dev.viola.engine.core.grid.Grid;
+import dev.viola.engine.event.KeyEvent;
+import dev.viola.engine.scene.Scene;
 
 public final class HelloScene extends Scene {
 
@@ -202,8 +202,8 @@ public final class HelloScene extends Scene {
 
 <pre><code>package mygame;
 
-import dev.viola.Config;
-import dev.viola.backend.gdx.GdxLauncher;
+import dev.viola.engine.Config;
+import dev.viola.engine.backend.gdx.GdxLauncher;
 
 public final class Main {
 
@@ -218,10 +218,10 @@ public final class Main {
 
 <pre><code>package mygame;
 
-import dev.viola.backend.terminal.TerminalBackend;
-import dev.viola.game.Game;
-import dev.viola.terminal.Terminal;
-import dev.viola.terminal.Terminals;
+import dev.viola.engine.backend.terminal.TerminalBackend;
+import dev.viola.engine.game.Game;
+import dev.viola.engine.terminal.Terminal;
+import dev.viola.engine.terminal.Terminals;
 
 public final class TerminalMain {
 
@@ -263,24 +263,24 @@ libGDX 后端需要可用的 OpenGL。
 
 <table>
 <tr><th style="width:19em">包</th><th>内容</th></tr>
-<tr><td><code>dev.viola.core</code></td><td>Color、Cell、Rect、TextWidth、BoxStyle</td></tr>
+<tr><td><code>dev.viola.engine.core</code></td><td>Color、Cell、Rect、TextWidth、BoxStyle</td></tr>
 <tr><td><code>core.grid</code></td><td>Grid（字符缓冲、浮动字形、裁剪、内容哈希）</td></tr>
 <tr><td><code>core.camera</code></td><td>Camera、Interpolation</td></tr>
-<tr><td><code>dev.viola.scene</code></td><td>Scene、SceneStack、更新策略</td></tr>
-<tr><td><code>dev.viola.game</code></td><td>Game、GameContext、Saveable</td></tr>
+<tr><td><code>dev.viola.engine.scene</code></td><td>Scene、SceneStack、更新策略</td></tr>
+<tr><td><code>dev.viola.engine.game</code></td><td>Game、GameContext、Saveable</td></tr>
 <tr><td><code>game.ticker</code></td><td>Ticker、VariableTicker、FixedStepTicker、TurnTicker</td></tr>
-<tr><td><code>dev.viola.event</code></td><td>Event、EventBus、KeyEvent、KeyType、TickEvent、ResizeEvent、NotifyEvent</td></tr>
-<tr><td><code>dev.viola.input</code></td><td>InputMap、InputState</td></tr>
-<tr><td><code>dev.viola.world</code></td><td>Entity、Fov</td></tr>
+<tr><td><code>dev.viola.engine.event</code></td><td>Event、EventBus、KeyEvent、KeyType、TickEvent、ResizeEvent、NotifyEvent</td></tr>
+<tr><td><code>dev.viola.engine.input</code></td><td>InputMap、InputState</td></tr>
+<tr><td><code>dev.viola.engine.world</code></td><td>Entity、Fov</td></tr>
 <tr><td><code>world.tile</code></td><td>TileType、TileSet、TileResolver、TileMap、TileMapRenderer</td></tr>
-<tr><td><code>dev.viola.ui</code></td><td>Theme、Box、Hud、Prompt、DialogueBox、Pager、DebugOverlay</td></tr>
+<tr><td><code>dev.viola.engine.ui</code></td><td>Theme、Box、Hud、Prompt、DialogueBox、Pager、DebugOverlay</td></tr>
 <tr><td><code>ui.widget</code></td><td>Widget、Label、Button、ListView、Divider</td></tr>
 <tr><td><code>ui.widget.layout</code></td><td>Column、Row、ScrollPanel、FocusManager</td></tr>
 <tr><td><code>backend.gdx</code></td><td>GdxLauncher、GdxBackend、GdxGridRenderer、GdxInput、Layout、Tileset、GridPainter</td></tr>
 <tr><td><code>backend.terminal</code></td><td>TerminalBackend</td></tr>
-<tr><td><code>dev.viola.terminal</code></td><td>Terminal、AnsiTerminal、Win32、InputParser、Terminals</td></tr>
-<tr><td><code>dev.viola.render</code></td><td>GridRenderer、AnsiGridRenderer</td></tr>
-<tr><td><code>dev.viola.ecs</code></td><td>World、Component、EcsSystem、SystemScheduler（保留可选）</td></tr>
+<tr><td><code>dev.viola.engine.terminal</code></td><td>Terminal、AnsiTerminal、Win32、InputParser、Terminals</td></tr>
+<tr><td><code>dev.viola.engine.render</code></td><td>GridRenderer、AnsiGridRenderer</td></tr>
+<tr><td><code>dev.viola.engine.ecs</code></td><td>World、Component、EcsSystem、SystemScheduler（保留可选）</td></tr>
 </table>
 
 <p>依赖方向按当前 import 实测如下：</p>
@@ -1065,7 +1065,7 @@ public final class Slime extends Entity {
 <h3>11.2 与 ECS 的关系</h3>
 
 <p>
-引擎保留了完整的 ECS（<code>dev.viola.ecs</code>：World、Component、EcsSystem、SystemScheduler），
+引擎保留了完整的 ECS（<code>dev.viola.engine.ecs</code>：World、Component、EcsSystem、SystemScheduler），
 但 Demo 已经改成面向对象。两套可以共存：实体负责身份与行为，ECS 负责批量处理组件数据。
 </p>
 
@@ -1579,7 +1579,7 @@ map-editor\run.bat</code></pre>
 </p>
 
 <pre><code>gradlew.bat test
-gradlew.bat test --tests "dev.viola.world.FovTest"</code></pre>
+gradlew.bat test --tests "dev.viola.engine.world.FovTest"</code></pre>
 
 <hr>
 
@@ -1667,7 +1667,7 @@ gradlew.bat test --tests "dev.viola.world.FovTest"</code></pre>
 <h3>21.2 调试建议</h3>
 
 <ul>
-<li><code>log4j2.xml</code> 里把 <code>dev.viola</code> 调到 DEBUG，可以看到场景压栈、事件、尺寸变化。</li>
+<li><code>log4j2.xml</code> 里把 <code>dev.viola.engine</code> 调到 DEBUG，可以看到场景压栈、事件、尺寸变化。</li>
 <li>TickEvent 目前在 TRACE 级别；需要看每个 tick 时临时调到 TRACE。</li>
 <li>游戏网格与 UI 层是两块网格，UI 不显示时先确认 <code>Game</code> 构造时传了非零的 UI 尺寸。</li>
 <li>渲染不更新时先看 <code>contentHash()</code> 是否真的变了。</li>
